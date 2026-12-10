@@ -130,7 +130,7 @@ Runs 12 zero-dependency tests using Node's native test runner (`node --test`):
 * **`test/webhookHandler.test.js` (4 tests):** Verifies `Morta-Signature` HMAC validation (valid, tampered body, expired timestamp), Table 4 `[LoopGuard]` suppression, duplicate webhook skipping, and visible `Failed - Retry Needed` logging on upstream API failure.
 
 ### Step-by-Step Demonstration Walkthrough
-1. **Verify Live Service Health:** Open `GET https://<your-render-service>.onrender.com/health` and confirm `"status": "ok"` and `"configured": true`.
+1. **Verify Live Service Health:** Open `GET https://morta-iso19650-handover-agent.onrender.com/health` and confirm `"status": "ok"` and `"configured": true`.
 2. **Baseline Spatial Command View:** Open `Spatial Status Map` on Table 4 (`Agent Handover Findings`). Show the live KPI strip (`12` assets, `58%` compliant, `3 / 6` zones ready) and inspect `00-Z02` (Plant Room) to see `AHU-00-01` (`Premature Sign-Off` at `S0`/`P01.01`) and `FDB-00-02` (`Active Snag`) holding up handover.
 3. **Live Webhook Compliance Trigger:** In Table 1 (`ISO 19650 Asset Handover Register`), update `AHU-00-01` to `Suitability = CR` and `Revision = C01` (or introduce a new `Premature Sign-Off` on a `Commissioned` asset). Within seconds, Morta fires `POST /webhook`, the agent evaluates the change, and a new finding appears in Table 4 without manual execution.
 4. **Human-in-the-Loop Action & Loop Guard:** Click **Refresh Data** in `Spatial Status Map`, select an open finding (e.g., `FND-004` or `FND-008`), add a `Reviewer Decision Note`, and click **Approve** or **Reject**. Confirm the decision persists in Table 4 while Render logs show `[LoopGuard] Ignoring event from Agent Findings table`.
@@ -145,7 +145,6 @@ Runs 12 zero-dependency tests using Node's native test runner (`node --test`):
 ### Known Limitations
 * **Full-Register Lookup Fallback on Unmapped Row IDs:** `extractWebhookEventMeta()` inspects common Morta `rowId` keys and falls back to scanning Table 1 rows idempotently via `Trigger Event Key` when a bulk edit or unrecognized payload shape omits `rowId`. While fast on a 12-row register, large registers (`1,000+` rows) should map directly to a single row ID.
 * **Single-Instance Concurrency Lock:** `inFlightKeys` deduplicates simultaneous bursts in memory within a single Node process, backed by Table 4's persisted `Trigger Event Key`. Running multiple horizontal replicas would require a shared distributed lock (e.g., Redis).
-* **Single-Blocker Precedence per Audit:** Each asset evaluation records the highest-priority blocker (e.g., an `Active Snag` takes precedence over filename formatting) to keep the triage queue focused rather than generating multiple findings per edit.
 * **Static Snapshot of Rule Text in Historical Findings:** `Supporting Evidence` captures the exact Table 3 thresholds in text at evaluation time, but stores human-readable business keys (`Asset Tag`, `Spatial Code`) rather than native Morta linked-record UUIDs.
 
 ### Time Spent
